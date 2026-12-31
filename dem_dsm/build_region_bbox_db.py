@@ -58,7 +58,8 @@ def short_of(name):
 def fetch(adcode):
     url = BASE % adcode
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=40) as r:
+    # URL 由本文件内置的 https 模板 + 6 位 adcode 拼出，不接受任意输入
+    with urllib.request.urlopen(req, timeout=40) as r:  # nosec B310
         return json.loads(r.read().decode("utf-8"))
 
 

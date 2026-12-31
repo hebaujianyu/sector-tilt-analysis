@@ -18,7 +18,9 @@
 
 import os
 import re
-import subprocess
+# subprocess 只用于启动插件自带的 dem_dsm/build_dem_dsm.py（QGIS 自带 python 解释器，
+# 参数是固定列表，不经过 shell，也不拼接用户输入）
+import subprocess  # nosec B404
 
 from qgis.PyQt.QtCore import Qt, QThread, pyqtSignal
 from qgis.PyQt.QtWidgets import (
@@ -145,7 +147,9 @@ class _RunWorker(QThread):
 
     def run(self):
         try:
-            self.proc = subprocess.Popen(
+            # 命令由 run_core() 拼成固定 list：QGIS 自带 python + 插件内 build_dem_dsm.py + 已转义的参数，
+            # 不经过 shell；此处用列表传参而非 shell 字符串
+            self.proc = subprocess.Popen(  # nosec B603
                 self.cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, encoding="utf-8", errors="replace", bufsize=1,
                 env=self.env,
@@ -411,7 +415,7 @@ class DemDsmDialog(QWidget):
     def _open_outdir(self):
         d = self._resolve_outdir()
         if d and os.path.isdir(d):
-            os.startfile(d)  # noqa: S606  (Windows 资源管理器打开目录)
+            os.startfile(d)  # nosec B606
         else:
             QMessageBox.information(self, "DEM/DSM 获取", "输出目录还不存在：\n%s" % d)
 

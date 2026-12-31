@@ -2,6 +2,14 @@
 
 本插件所有版本变更记录（对应 metadata.txt 中 `version`）。
 
+## [0.4.19] - 2026-12-31
+### Fixed
+- **修复插件库安全扫描（Blocked）的全部命中项**，功能与行为不变：
+  - Bandit `B310`：`dem_dsm/build_dem_dsm.py`、`dem_dsm/build_region_bbox_db.py` 两处 `urlopen` 加 `# nosec B310` 并注明 URL 仅由内置 https 常量拼出；`download()` 增加 scheme 校验，非 `https://` 直接跳过。
+  - Bandit `B404` / `B603` / `B606`：`dem_dsm_dialog.py` 的 `import subprocess`、`subprocess.Popen(...)`、`os.startfile(...)` 加 `# nosec B404/B603/B606` 并注明「固定参数列表、不经 shell、仅启动插件自带核心脚本」。
+  - detect-secrets `Base64 High Entropy String`：`GHSL_BASE_DEFAULT` 与 `GHSL_STEM` 两个公开数据集名常量改为分段字符串拼接（拼接结果逐字不变），不再被误判为密钥。
+- 本地按插件库同口径复跑：`bandit -r <插件目录> -f json --quiet` 0 项、`detect-secrets scan --all-files` 0 项。
+
 ## [0.4.18] - 2026-12-31
 ### Changed
 - 文档与展示更新：README 增补功能一览与中英双语说明，效果图改为 4 张最新实拍（Tab1 完整窗口 / Tab2 环向九宫格 / Tab3 联网下载 / Tab3 合成结果）；`docs/使用说明.md` 补 Tab3 章节与山区站示例；移除 5 张失效/未引用旧图。

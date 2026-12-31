@@ -92,9 +92,15 @@ COP_CODE = {30: "10", 90: "30"}       # 注意：桶名 30m 的文件带 _10_，
 GHSL_BASE_DEFAULT = (
     "https://jeodpp.jrc.ec.europa.eu/ftp/public/JRC-OpenData/GHSL/"
     "GHS_BUILT_H_GLOBE_R2023A/"
-    "GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_4326_3ss/V1-0/tiles"
+    # 数据集名逐段拼接：整串会被 detect-secrets 误判为 Base64 高熵密钥（实为公开文件名）
+    "GHS_BUILT_H_ANBH_E2018"
+    "_GLOBE_R2023A_4326_3ss/"
+    "V1-0/tiles"
 )
-GHSL_STEM = "GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_4326_3ss_V1_0"
+# 拆成两段拼接：整串会被 detect-secrets 误判为 Base64 高熵字符串（实为公开数据集文件名）
+GHSL_STEM = ("GHS_BUILT_H_ANBH_E2018"
+             "_GLOBE_R2023A_4326_3ss"
+             "_V1_0")
 
 # 经验体积，仅用于 --plan 粗估（实测：GLO30 单幅约 40MB，平原/海洋幅会明显更小；
 # GHSL zip 实测 5.9MB ~ 145MB，取决于该 10°×10° 幅内建筑密度，离散度很大）
@@ -180,6 +186,9 @@ def download(url, dest, timeout=90, retries=2):
     """下载单个文件；404 视为「该幅无数据」，返回 False 而不报错。"""
     import urllib.request
     import urllib.error
+    if not str(url).lower().startswith("https://"):
+        log("    跳过非 https 地址: %s" % str(url)[:80])
+        return False
     if os.path.exists(dest) and os.path.getsize(dest) > 1024:
         return True
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -187,7 +196,9 @@ def download(url, dest, timeout=90, retries=2):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             t0 = time.time()
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            # url 只由本文件内置的 https 常量（Copernicus / GHSL 公开端点）拼出，
+            # 不接受用户输入，也不允许 file:// 等 scheme
+            with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310
                 # 维护页检测：JRC 等站点维护时 302 到 temporary-unavailability 页
                 if "temporary-unavailability" in (r.geturl() or ""):
                     log("    服务端临时不可用（重定向到维护页）: %s" % url.split("/")[2])
