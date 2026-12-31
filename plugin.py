@@ -10,9 +10,10 @@
 #     → 自动打开工具箱 Tab1 并填充 → 自动执行分析出图。
 #   点空地（无要素）只在状态栏提示，不弹窗。
 #
-# 工具箱窗口（2 个标签）入口放在 QGIS「插件」菜单，不占工具栏图标：
-#   - 扇区Tilt分析工具箱…：Tab1 手填参数 / Tab2 环向剖面
+# 工具箱窗口（3 个标签）入口放在 QGIS「插件」菜单，不占工具栏图标：
+#   - 扇区Tilt分析工具箱…：Tab1 手填参数 / Tab2 环向剖面 / Tab3 DEM/DSM 获取
 #   - 环向剖面分析 (45°×8)…：直接打开并切到 Tab2
+#   - DEM/DSM 获取…：直接打开并切到 Tab3（填地市名自动取范围 → 生成三件套）
 #
 # 点选查找用 tilt_core.find_feature_at_point：10 像素容差、按图层 CRS 转换、
 # 只搜图层树可见图层、取几何距离最近的要素（比 v0.2.1 的矩形粗筛准）。
@@ -48,6 +49,7 @@ class SectorTiltMAuto:
         self.action_pick = None        # 工具栏唯一图标：点选分析开关（可勾选）
         self.action_menu_main = None   # 插件菜单：打开工具箱
         self.action_menu_ring = None   # 插件菜单：直接开环向剖面
+        self.action_menu_dem = None    # 插件菜单：直接开 DEM/DSM 获取页
         self.map_tool = None           # 画布点选工具
         self.plugin_dir = os.path.dirname(__file__)
 
@@ -88,6 +90,12 @@ class SectorTiltMAuto:
         )
         self.action_menu_ring.triggered.connect(self.on_open_ring)
         self.iface.addPluginToMenu("扇区Tilt分析", self.action_menu_ring)
+
+        self.action_menu_dem = QAction(
+            "DEM/DSM 获取（填地市名自动取范围）…", self.iface.mainWindow()
+        )
+        self.action_menu_dem.triggered.connect(self.on_open_dem)
+        self.iface.addPluginToMenu("扇区Tilt分析", self.action_menu_dem)
 
     # ------------------------------------------------------------------
     # 点选模式开关
@@ -173,6 +181,17 @@ class SectorTiltMAuto:
         main = get_or_create_main(parent=self.iface.mainWindow())
         main.activate_ring_tab()
 
+    def on_open_dem(self):
+        try:
+            from .main_dialog import get_or_create_main
+        except Exception as e:  # nosec
+            self.iface.messageBar().pushCritical(
+                "扇区Tilt分析", f"工具箱加载失败:\n{e}"
+            )
+            return
+        main = get_or_create_main(parent=self.iface.mainWindow())
+        main.activate_dem_tab()
+
     # ------------------------------------------------------------------
     def unload(self):
         canvas = self.iface.mapCanvas()
@@ -185,8 +204,9 @@ class SectorTiltMAuto:
             self.iface.removeToolBarIcon(self.action_pick)
             self.action_pick = None
 
-        for act in (self.action_menu_main, self.action_menu_ring):
+        for act in (self.action_menu_main, self.action_menu_ring, self.action_menu_dem):
             if act is not None:
                 self.iface.removePluginMenu("扇区Tilt分析", act)
         self.action_menu_main = None
         self.action_menu_ring = None
+        self.action_menu_dem = None
